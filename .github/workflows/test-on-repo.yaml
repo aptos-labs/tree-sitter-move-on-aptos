@@ -14,31 +14,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout itself
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       # Testing repositories
       - name: Checkout `aptos-labs/aptos-core`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: aptos-labs/aptos-core
           path: test/repos/aptos-labs/aptos-core
       - name: Checkout `wormhole-foundation/wormhole`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: wormhole-foundation/wormhole
           path: test/repos/wormhole-foundation/wormhole
       - name: Checkout `aptos-labs/daily-move`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: aptos-labs/daily-move
           path: test/repos/aptos-labs/daily-move
       
       # Setup environment
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.x'
           cache: 'npm'
           cache-dependency-path: '**/package-lock.json'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.10' 
       - run: sudo apt update && sudo apt install -y gcc
@@ -72,49 +76,57 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout itself
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Checkout `aptos-labs/aptos-core`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: aptos-labs/aptos-core
           path: test/repos/aptos-labs/aptos-core
       - name: Checkout `wormhole-foundation/wormhole`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: wormhole-foundation/wormhole
           path: test/repos/wormhole-foundation/wormhole
       - name: Checkout `aptos-labs/daily-move`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: aptos-labs/daily-move
           path: test/repos/aptos-labs/daily-move
       - name: Checkout `aave/aptos-aave-v3`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: aave/aptos-aave-v3
           path: test/repos/aave/aptos-aave-v3
       - name: Checkout `movefuns/move-by-example`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: movefuns/move-by-example
           path: test/repos/movefuns/move-by-example
       - name: Checkout `aptos-labs/token-minter`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: aptos-labs/token-minter
           path: test/repos/aptos-labs/token-minter
       - name: Checkout `aptos-labs/aptos-names-contracts`
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           repository: aptos-labs/aptos-names-contracts
           path: test/repos/aptos-labs/aptos-names-contracts
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.x'
           cache: 'npm'
           cache-dependency-path: '**/package-lock.json'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.10' 
       - run: sudo apt update && sudo apt install -y gcc
