@@ -22,10 +22,7 @@ CORPUS_GLOB = str(REPO_ROOT / "test" / "corpus" / "*.txt")
 
 # Node types that are grammar limitations or not yet implemented —
 # excluded from the "uncovered" report so the gap list stays actionable.
-KNOWN_GAPS = {
-    "proof_body",        # proof { } blocks: V2.5 spec feature, not yet supported
-    "proof_statement",   # same
-}
+KNOWN_GAPS: set = set()
 
 
 def load_node_types():

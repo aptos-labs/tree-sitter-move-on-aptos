@@ -100,6 +100,8 @@ module.exports = grammar({
         [$.primitive_type, $._leading_name_access],
         // 'match' can be a keyword or a module name in access paths
         [$._leading_name_access, $.match_expression],
+        // `a .. b` is a range, but `a .. b |~ e` / `a |~ e` are state-labeled expressions
+        [$._leading_name_access, $.state_label_expression],
     ],
 
     precedences: _ => [],
@@ -208,6 +210,8 @@ module.exports = grammar({
         constant_declaration: $ =>
             seq(
                 optional($.attributes),
+                // Move 2.4: constants may carry a visibility modifier
+                optional($._visibility),
                 'const',
                 field('name', $.identifier),
                 ':',
@@ -587,7 +591,27 @@ module.exports = grammar({
                 $.assign_expression,
                 $._unary_expression,
                 $.binary_expression,
-                $.quantifier_expression
+                $.quantifier_expression,
+                $.state_label_expression
+            ),
+
+        // Move 2.4 state labels: pre |~ e, pre.. |~ e, pre..post |~ e, ..post |~ e
+        // `|~` binds weaker than all other operators.
+        state_label_expression: $ =>
+            prec.right(
+                seq(
+                    choice(
+                        field('pre', $.identifier),
+                        seq(
+                            field('pre', $.identifier),
+                            '..',
+                            optional(field('post', $.identifier))
+                        ),
+                        seq('..', field('post', $.identifier))
+                    ),
+                    '|~',
+                    field('body', $._expression)
+                )
             ),
 
         // ─── Lambda ───────────────────────────────────────────────────────────────
@@ -647,7 +671,7 @@ module.exports = grammar({
             ),
 
         for_expression: $ =>
-            prec(
+            prec.right(
                 1,
                 seq(
                     'for',
@@ -655,8 +679,12 @@ module.exports = grammar({
                     field('iterator', $.identifier),
                     'in',
                     field('range', $.range_expression),
+                    // Loop invariant in the header: for (i in 0..n spec { invariant ...; }) { ... }
+                    optional(field('spec', $.spec_block)),
                     ')',
-                    field('body', $._expression)
+                    field('body', $._expression),
+                    // Or a trailing loop invariant: for (i in 0..n) { ... } spec { invariant ...; }
+                    optional(field('spec', $.spec_block))
                 )
             ),
 
@@ -690,7 +718,33 @@ module.exports = grammar({
                 $.tuple_pattern,
                 $.or_pattern,
                 '_',
-                $._literal_value
+                $._literal_value,
+                $.negative_literal,
+                $.range_pattern
+            ),
+
+        // Negative numeric literal pattern: -1i8
+        negative_literal: $ => seq('-', $.num_literal),
+
+        _pattern_literal: $ => choice($._literal_value, $.negative_literal),
+
+        // Range patterns (Move 2.4): 1..5, 1..=5, 1.., ..5, ..=5
+        range_pattern: $ =>
+            prec.right(
+                choice(
+                    seq(
+                        field('lower', $._pattern_literal),
+                        '..',
+                        optional(field('upper', $._pattern_literal))
+                    ),
+                    seq(
+                        field('lower', $._pattern_literal),
+                        '..=',
+                        field('upper', $._pattern_literal)
+                    ),
+                    seq('..', field('upper', $._pattern_literal)),
+                    seq('..=', field('upper', $._pattern_literal))
+                )
             ),
 
         struct_pattern: $ =>
@@ -821,6 +875,7 @@ module.exports = grammar({
         _expression_term: $ =>
             choice(
                 $.call_expression,
+                $.behavior_expression,
                 $.macro_call_expression,
                 $.indirect_call_expression,
                 $.pack_expression,
@@ -871,6 +926,29 @@ module.exports = grammar({
                 prec(
                     PREC.CALL,
                     seq(field('function', $.name_access_chain), field('arguments', $.arg_list))
+                )
+            ),
+
+        // Move 2.4 behavior predicates: ensures_of<f>(args), requires_of<self.0>(args)
+        behavior_expression: $ =>
+            prec(
+                PREC.CALL,
+                seq(
+                    field(
+                        'kind',
+                        choice(
+                            'requires_of',
+                            'aborts_of',
+                            'ensures_of',
+                            'result_of',
+                            'unchanged_of',
+                            'folds_of'
+                        )
+                    ),
+                    '<',
+                    field('target', $._expression_term),
+                    '>',
+                    field('arguments', $.arg_list)
                 )
             ),
 
@@ -1023,7 +1101,92 @@ module.exports = grammar({
                 '}'
             ),
 
-        _sequence_item: $ => seq(choice($._expression, $.let_expression), ';'),
+        _sequence_item: $ =>
+            choice(
+                seq(choice($._expression, $.let_expression), ';'),
+                // Expressions ending in `}` may omit the trailing semicolon
+                seq($._block_like_expression, optional(';'))
+            ),
+
+        // Lower precedence: when followed by `}` or an operator, the expression
+        // interpretation (trailing expression / binary operand) wins.
+        _block_like_expression: $ =>
+            prec(
+                -1,
+                choice(
+                    alias($._if_statement, $.if_expression),
+                    alias($._while_statement, $.while_expression),
+                    alias($._loop_statement, $.loop_expression),
+                    alias($._for_statement, $.for_expression),
+                    $.match_expression,
+                    $.block
+                )
+            ),
+
+        // Statement forms of control expressions that end in `}` (semicolon optional).
+        // `if` without `else` must have a block body; with `else`, the last branch must.
+        _if_statement: $ =>
+            prec.right(
+                -1,
+                seq(
+                    'if',
+                    '(',
+                    field('condition', $._expression),
+                    ')',
+                    choice(
+                        field('consequence', $.block),
+                        seq(
+                            field('consequence', $._expression),
+                            'else',
+                            field(
+                                'alternative',
+                                choice($.block, alias($._if_statement, $.if_expression))
+                            )
+                        )
+                    )
+                )
+            ),
+
+        _while_statement: $ =>
+            prec.right(
+                -1,
+                seq(
+                    optional($.loop_label),
+                    'while',
+                    '(',
+                    field('condition', $._expression),
+                    ')',
+                    field('body', $.block),
+                    optional(field('spec', $.spec_block))
+                )
+            ),
+
+        _loop_statement: $ =>
+            prec.right(
+                -1,
+                seq(
+                    optional($.loop_label),
+                    'loop',
+                    field('body', $.block),
+                    optional(field('spec', $.spec_block))
+                )
+            ),
+
+        _for_statement: $ =>
+            prec.right(
+                1,
+                seq(
+                    'for',
+                    '(',
+                    field('iterator', $.identifier),
+                    'in',
+                    field('range', $.range_expression),
+                    optional(field('spec', $.spec_block)),
+                    ')',
+                    field('body', $.block),
+                    optional(field('spec', $.spec_block))
+                )
+            ),
 
         // ─── Let expressions ──────────────────────────────────────────────────────
 
@@ -1098,7 +1261,8 @@ module.exports = grammar({
                     seq(
                         choice('forall', 'exists'),
                         $.quantifier_bindings,
-                        optional(seq('{', commaSep1($._expression), '}')), // trigger/filter annotation
+                        repeat($.quantifier_trigger),
+                        optional($.weight_annotation),
                         optional(seq('where', $._expression)),
                         ':',
                         $._expression
@@ -1109,8 +1273,17 @@ module.exports = grammar({
 
         quantifier_bindings: $ => commaSep1($.quantifier_binding),
 
+        // Trigger annotation on quantifiers: forall x: u64 {f(x)} {g(x)}: ...
+        quantifier_trigger: $ => seq('{', commaSep1($._expression), '}'),
+
         quantifier_binding: $ =>
-            choice(seq($.identifier, ':', $._type), seq($.identifier, 'in', $._expression)),
+            choice(
+                seq($.identifier, ':', $._type),
+                // `S in *` quantifies over all memory states (Move 2.4)
+                seq($.identifier, 'in', choice($._expression, $.state_domain))
+            ),
+
+        state_domain: _ => '*',
 
         // ═══════════════════════════════════════════════════════════════════════════
         // Spec blocks
@@ -1122,7 +1295,14 @@ module.exports = grammar({
                 'spec',
                 choice(
                     $._spec_function,
-                    seq(optional(field('target', $._spec_block_target)), field('body', $.spec_body))
+                    // Move 2.4 shortcut: spec lemma name(params) { ... } [proof { ... }]
+                    $.spec_lemma,
+                    seq(
+                        optional(field('target', $._spec_block_target)),
+                        field('body', $.spec_body),
+                        // Move 2.4: spec f { ... } proof { ... }
+                        optional(field('proof', $.proof_block))
+                    )
                 )
             ),
 
@@ -1137,6 +1317,8 @@ module.exports = grammar({
                 ),
                 seq('struct', $.identifier),
                 'module',
+                // `spec lemma { ... }` targets a function named `lemma`
+                alias('lemma', $.name_access_chain),
                 seq('schema', $.identifier, optional($.type_parameters)),
                 // bare identifier or module path with optional type params, param bindings, and return type:
                 //   spec add { ... }
@@ -1166,20 +1348,134 @@ module.exports = grammar({
                 $.spec_let,
                 $.spec_update,
                 $.spec_axiom,
+                $.spec_reads,
+                $.spec_modifies_of,
+                $.spec_reads_of,
+                $.spec_lemma,
                 $._spec_function,
                 $.spec_block // nested spec blocks: spec fun_name(params) { ... }
             ),
 
-        // Spec update: update supply<CoinType> = expr;
+        // Spec update: update supply<CoinType> = expr; / update a.g = expr;
         spec_update: $ =>
             seq(
                 'update',
-                field('name', $.name_access_chain),
-                optional(field('type_arguments', $.type_arguments)),
+                field('target', $._unary_expression),
                 '=',
                 field('value', $._expression),
                 ';'
             ),
+
+        // Spec reads: reads R, Q<T>;
+        spec_reads: $ => seq('reads', commaSep1($._type), ';'),
+
+        // Target of modifies_of / reads_of / behavior predicates: f or self.0
+        _access_of_target: $ =>
+            choice($.identifier, alias($._self_positional_field, $.dot_expression)),
+
+        _self_positional_field: $ =>
+            seq(
+                field('object', alias('self', $.identifier)),
+                '.',
+                field('field', choice($.identifier, $.num_literal))
+            ),
+
+        // Move 2.4: modifies_of<f>(params) targets; / modifies_of<self.0> *;
+        spec_modifies_of: $ =>
+            seq(
+                'modifies_of',
+                '<',
+                field('function', $._access_of_target),
+                '>',
+                choice(
+                    seq('*', ';'),
+                    seq(field('parameters', $.function_parameters), sepBy1(',', $._expression), ';')
+                )
+            ),
+
+        // Move 2.4: reads_of<f> R, Q; / reads_of<self.0> *;
+        spec_reads_of: $ =>
+            seq(
+                'reads_of',
+                '<',
+                field('function', $._access_of_target),
+                '>',
+                choice(seq('*', ';'), seq(sepBy1(',', $._type), ';'))
+            ),
+
+        // Move 2.4: lemma name<T>(params) { requires ...; ensures ...; } proof { ... }
+        spec_lemma: $ =>
+            seq(
+                'lemma',
+                field('name', $.identifier),
+                optional(field('type_parameters', $.type_parameters)),
+                field('parameters', $.function_parameters),
+                field('body', $.spec_body),
+                optional(field('proof', $.proof_block))
+            ),
+
+        // ─── Proofs (Move 2.4) ────────────────────────────────────────────────────
+
+        proof_block: $ => seq('proof', $.proof_body),
+
+        proof_body: $ => seq('{', repeat($._proof_statement), '}'),
+
+        _proof_statement: $ =>
+            choice(
+                $.proof_body,
+                $.proof_let,
+                $.proof_if,
+                $.proof_assert,
+                $.proof_assume,
+                $.proof_apply,
+                $.proof_forall_apply,
+                $.proof_calc,
+                $.proof_post,
+                $.proof_split
+            ),
+
+        proof_let: $ =>
+            seq('let', field('name', $.identifier), '=', field('value', $._expression), ';'),
+
+        proof_if: $ =>
+            prec.right(
+                seq(
+                    'if',
+                    '(',
+                    field('condition', $._expression),
+                    ')',
+                    field('consequence', $._proof_statement),
+                    optional(seq('else', field('alternative', $._proof_statement)))
+                )
+            ),
+
+        proof_assert: $ => seq('assert', $._expression, ';'),
+
+        proof_assume: $ => seq('assume', optional($.condition_properties), $._expression, ';'),
+
+        proof_apply: $ =>
+            seq('apply', field('lemma', $.name_access_chain), field('arguments', $.arg_list), ';'),
+
+        proof_forall_apply: $ =>
+            seq(
+                'forall',
+                field('bindings', $.quantifier_bindings),
+                repeat(field('trigger', $.quantifier_trigger)),
+                optional(field('weight', $.weight_annotation)),
+                'apply',
+                field('lemma', $.name_access_chain),
+                field('arguments', $.arg_list),
+                ';'
+            ),
+
+        proof_calc: $ => seq('calc', '(', $._expression, ')', ';'),
+
+        proof_post: $ => seq('post', $._proof_statement),
+
+        proof_split: $ => seq('split', $._expression, ';'),
+
+        // [weight = N] on quantifiers, forall-apply and spec functions (Move 2.4)
+        weight_annotation: $ => seq('[', 'weight', '=', field('value', $.num_literal), ']'),
 
         // Spec axiom: axiom<T> forall ...: expr;
         spec_axiom: $ =>
@@ -1259,7 +1555,7 @@ module.exports = grammar({
 
         spec_variable: $ =>
             seq(
-                optional(choice('global', 'local')),
+                optional(choice('global', 'local', 'ghost')),
                 field('name', $.identifier),
                 optional(field('type_parameters', $.type_parameters)),
                 ':',
@@ -1304,8 +1600,16 @@ module.exports = grammar({
                 optional(field('type_parameters', $.type_parameters)),
                 field('parameters', $.function_parameters),
                 ':',
-                field('return_type', $._type)
+                field('return_type', $._type),
+                optional(field('weight', $.weight_annotation)),
+                repeat(
+                    choice(field('modifies', $.spec_fun_modifies), field('reads', $.spec_fun_reads))
+                )
             ),
+
+        spec_fun_modifies: $ => seq('modifies', sepBy1(',', $._expression)),
+
+        spec_fun_reads: $ => seq('reads', sepBy1(',', $._type)),
 
         // ═══════════════════════════════════════════════════════════════════════════
         // Comments
