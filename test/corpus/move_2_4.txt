@@ -1,0 +1,951 @@
+================================================================================
+Constant with visibility modifiers
+================================================================================
+
+module 0x1::m {
+    public const A: u64 = 1;
+    public(package) const B: u64 = 2;
+    friend const C: u64 = 3;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (constant_declaration
+        name: (identifier)
+        type: (primitive_type)
+        value: (num_literal))
+      (constant_declaration
+        name: (identifier)
+        type: (primitive_type)
+        value: (num_literal))
+      (constant_declaration
+        name: (identifier)
+        type: (primitive_type)
+        value: (num_literal)))))
+
+================================================================================
+For loop with header and trailing spec
+================================================================================
+
+module 0x1::m {
+    fun f(n: u64) {
+        for (i in 0..n spec { invariant i <= n; }) { g(i); };
+        for (i in 0..n) { g(i); } spec { invariant i <= n; }
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (function_declaration
+        name: (identifier)
+        parameters: (function_parameters
+          (function_parameter
+            name: (identifier)
+            type: (primitive_type)))
+        body: (block
+          (for_expression
+            iterator: (identifier)
+            range: (range_expression
+              lower: (num_literal)
+              upper: (name_expression
+                (name_access_chain
+                  (identifier))))
+            spec: (spec_block
+              body: (spec_body
+                (spec_invariant
+                  (binary_expression
+                    lhs: (name_expression
+                      (name_access_chain
+                        (identifier)))
+                    rhs: (name_expression
+                      (name_access_chain
+                        (identifier)))))))
+            body: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier)))))))
+          (for_expression
+            iterator: (identifier)
+            range: (range_expression
+              lower: (num_literal)
+              upper: (name_expression
+                (name_access_chain
+                  (identifier))))
+            body: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier))))))
+            spec: (spec_block
+              body: (spec_body
+                (spec_invariant
+                  (binary_expression
+                    lhs: (name_expression
+                      (name_access_chain
+                        (identifier)))
+                    rhs: (name_expression
+                      (name_access_chain
+                        (identifier)))))))))))))
+
+================================================================================
+Semicolon-optional block statements
+================================================================================
+
+module 0x1::m {
+    fun f(x: u64) {
+        if (x > 0) { a(); } else { b(); }
+        if (x > 1) { a(); }
+        if (x > 2) a() else if (x > 3) { b(); } else { c(); }
+        while (x > 0) { x -= 1; }
+        loop { break }
+        for (i in 0..x) { a(); }
+        match (x) { _ => {} }
+        { a(); }
+        c()
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (function_declaration
+        name: (identifier)
+        parameters: (function_parameters
+          (function_parameter
+            name: (identifier)
+            type: (primitive_type)))
+        body: (block
+          (if_expression
+            condition: (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (num_literal))
+            consequence: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list)))
+            alternative: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list))))
+          (if_expression
+            condition: (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (num_literal))
+            consequence: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list))))
+          (if_expression
+            condition: (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (num_literal))
+            consequence: (call_expression
+              function: (name_access_chain
+                (identifier))
+              arguments: (arg_list))
+            alternative: (if_expression
+              condition: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))
+              consequence: (block
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list)))
+              alternative: (block
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list)))))
+          (while_expression
+            condition: (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (num_literal))
+            body: (block
+              (assign_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))))
+          (loop_expression
+            body: (block
+              (break_expression)))
+          (for_expression
+            iterator: (identifier)
+            range: (range_expression
+              lower: (num_literal)
+              upper: (name_expression
+                (name_access_chain
+                  (identifier))))
+            body: (block
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list))))
+          (match_expression
+            subject: (name_expression
+              (name_access_chain
+                (identifier)))
+            (match_arm
+              body: (block)))
+          (block
+            (call_expression
+              function: (name_access_chain
+                (identifier))
+              arguments: (arg_list)))
+          (call_expression
+            function: (name_access_chain
+              (identifier))
+            arguments: (arg_list)))))))
+
+================================================================================
+Match range and negative literal patterns
+================================================================================
+
+module 0x1::m {
+    fun f(x: i8): u64 {
+        match (x) {
+            -128i8..0i8 => 1,
+            0i8..=10i8 => 2,
+            11i8.. => 3,
+            ..=-1i8 => 4,
+            ..12i8 => 5,
+            -1i8 => 6,
+            _ => 7,
+        }
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (function_declaration
+        name: (identifier)
+        parameters: (function_parameters
+          (function_parameter
+            name: (identifier)
+            type: (primitive_type)))
+        return_type: (primitive_type)
+        body: (block
+          (match_expression
+            subject: (name_expression
+              (name_access_chain
+                (identifier)))
+            (match_arm
+              pattern: (range_pattern
+                lower: (negative_literal
+                  (num_literal))
+                upper: (num_literal))
+              body: (num_literal))
+            (match_arm
+              pattern: (range_pattern
+                lower: (num_literal)
+                upper: (num_literal))
+              body: (num_literal))
+            (match_arm
+              pattern: (range_pattern
+                lower: (num_literal))
+              body: (num_literal))
+            (match_arm
+              pattern: (range_pattern
+                upper: (negative_literal
+                  (num_literal)))
+              body: (num_literal))
+            (match_arm
+              pattern: (range_pattern
+                upper: (num_literal))
+              body: (num_literal))
+            (match_arm
+              pattern: (negative_literal
+                (num_literal))
+              body: (num_literal))
+            (match_arm
+              body: (num_literal))))))))
+
+================================================================================
+Spec proof block
+================================================================================
+
+module 0x1::m {
+    spec pow {
+        ensures result == spec_pow(n, e);
+    } proof {
+        let k = n;
+        if (k > 0) apply lemma_a(k); else { assert k == 0; }
+        assume [trigger] k >= 0;
+        forall a: u64, b: u64 {spec_pow(a, b)} {f(a)} [weight = 3] apply m::lemma_b(a, b);
+        calc(k == n <= n + 1);
+        post assert result > 0;
+        split k > 1;
+        { apply lemma_c(); }
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        target: (name_access_chain
+          (identifier))
+        body: (spec_body
+          (spec_condition
+            (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (call_expression
+                function: (name_access_chain
+                  (identifier))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  (name_expression
+                    (name_access_chain
+                      (identifier))))))))
+        proof: (proof_block
+          (proof_body
+            (proof_let
+              name: (identifier)
+              value: (name_expression
+                (name_access_chain
+                  (identifier))))
+            (proof_if
+              condition: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))
+              consequence: (proof_apply
+                lemma: (name_access_chain
+                  (identifier))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier)))))
+              alternative: (proof_body
+                (proof_assert
+                  (binary_expression
+                    lhs: (name_expression
+                      (name_access_chain
+                        (identifier)))
+                    rhs: (num_literal)))))
+            (proof_assume
+              (condition_properties
+                (spec_property
+                  (identifier)))
+              (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal)))
+            (proof_forall_apply
+              bindings: (quantifier_bindings
+                (quantifier_binding
+                  (identifier)
+                  (primitive_type))
+                (quantifier_binding
+                  (identifier)
+                  (primitive_type)))
+              trigger: (quantifier_trigger
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list
+                    (name_expression
+                      (name_access_chain
+                        (identifier)))
+                    (name_expression
+                      (name_access_chain
+                        (identifier))))))
+              trigger: (quantifier_trigger
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list
+                    (name_expression
+                      (name_access_chain
+                        (identifier))))))
+              weight: (weight_annotation
+                value: (num_literal))
+              lemma: (name_access_chain
+                (identifier)
+                (identifier))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier)))
+                (name_expression
+                  (name_access_chain
+                    (identifier)))))
+            (proof_calc
+              (binary_expression
+                lhs: (binary_expression
+                  lhs: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  rhs: (name_expression
+                    (name_access_chain
+                      (identifier))))
+                rhs: (binary_expression
+                  lhs: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  rhs: (num_literal))))
+            (proof_post
+              (proof_assert
+                (binary_expression
+                  lhs: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  rhs: (num_literal))))
+            (proof_split
+              (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal)))
+            (proof_body
+              (proof_apply
+                lemma: (name_access_chain
+                  (identifier))
+                arguments: (arg_list)))))))))
+
+================================================================================
+Spec lemmas
+================================================================================
+
+module 0x1::m {
+    spec module {
+        lemma add_zero<T>(x: u64) {
+            requires x > 0;
+            ensures x + 0 == x;
+        } proof {
+            apply other(x);
+        }
+    }
+    spec lemma add_zero_left(x: u64) {
+        ensures 0 + x == x;
+    }
+    spec lemma {
+        ensures result == x;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        body: (spec_body
+          (spec_lemma
+            name: (identifier)
+            type_parameters: (type_parameters
+              (type_parameter
+                name: (identifier)))
+            parameters: (function_parameters
+              (function_parameter
+                name: (identifier)
+                type: (primitive_type)))
+            body: (spec_body
+              (spec_condition
+                (binary_expression
+                  lhs: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  rhs: (num_literal)))
+              (spec_condition
+                (binary_expression
+                  lhs: (binary_expression
+                    lhs: (name_expression
+                      (name_access_chain
+                        (identifier)))
+                    rhs: (num_literal))
+                  rhs: (name_expression
+                    (name_access_chain
+                      (identifier))))))
+            proof: (proof_block
+              (proof_body
+                (proof_apply
+                  lemma: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list
+                    (name_expression
+                      (name_access_chain
+                        (identifier))))))))))
+      (spec_block
+        (spec_lemma
+          name: (identifier)
+          parameters: (function_parameters
+            (function_parameter
+              name: (identifier)
+              type: (primitive_type)))
+          body: (spec_body
+            (spec_condition
+              (binary_expression
+                lhs: (binary_expression
+                  lhs: (num_literal)
+                  rhs: (name_expression
+                    (name_access_chain
+                      (identifier))))
+                rhs: (name_expression
+                  (name_access_chain
+                    (identifier))))))))
+      (spec_block
+        target: (name_access_chain)
+        body: (spec_body
+          (spec_condition
+            (binary_expression
+              lhs: (name_expression
+                (name_access_chain
+                  (identifier)))
+              rhs: (name_expression
+                (name_access_chain
+                  (identifier))))))))))
+
+================================================================================
+Ghost fields and spec update of a field
+================================================================================
+
+module 0x1::m {
+    spec G {
+        ghost g: u64;
+    }
+    fun f(a: G) {
+        spec { update a.g = 1; };
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        target: (name_access_chain
+          (identifier))
+        body: (spec_body
+          (spec_variable
+            name: (identifier)
+            type: (primitive_type))))
+      (function_declaration
+        name: (identifier)
+        parameters: (function_parameters
+          (function_parameter
+            name: (identifier)
+            type: (apply_type
+              (name_access_chain
+                (identifier)))))
+        body: (block
+          (spec_block
+            body: (spec_body
+              (spec_update
+                target: (dot_expression
+                  object: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  field: (identifier))
+                value: (num_literal)))))))))
+
+================================================================================
+Spec reads and access-of clauses
+================================================================================
+
+module 0x1::m {
+    spec S {
+        reads R, Q<u64>;
+        modifies_of<self.0> *;
+        modifies_of<f>(addr: address) global<R>(addr), global<Q>(addr);
+        reads_of<self.pricing> *;
+        reads_of<f> R, Q;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        target: (name_access_chain
+          (identifier))
+        body: (spec_body
+          (spec_reads
+            (apply_type
+              (name_access_chain
+                (identifier)))
+            (apply_type
+              (name_access_chain
+                (identifier))
+              (type_arguments
+                (primitive_type))))
+          (spec_modifies_of
+            function: (dot_expression
+              object: (identifier)
+              field: (num_literal)))
+          (spec_modifies_of
+            function: (identifier)
+            parameters: (function_parameters
+              (function_parameter
+                name: (identifier)
+                type: (primitive_type)))
+            (call_expression
+              function: (name_access_chain
+                (identifier))
+              type_arguments: (type_arguments
+                (apply_type
+                  (name_access_chain
+                    (identifier))))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier)))))
+            (call_expression
+              function: (name_access_chain
+                (identifier))
+              type_arguments: (type_arguments
+                (apply_type
+                  (name_access_chain
+                    (identifier))))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier))))))
+          (spec_reads_of
+            function: (dot_expression
+              object: (identifier)
+              field: (identifier)))
+          (spec_reads_of
+            function: (identifier)
+            (apply_type
+              (name_access_chain
+                (identifier)))
+            (apply_type
+              (name_access_chain
+                (identifier)))))))))
+
+================================================================================
+Behavior predicates, state labels and state domains
+================================================================================
+
+module 0x1::m {
+    spec apply_to {
+        requires requires_of<f>(s);
+        aborts_if aborts_of<self.0>(s);
+        ensures ensures_of<f>(old(s), s);
+        ensures result_of<f>(s) == unchanged_of<f>(s);
+        ensures folds_of<f>(s);
+        ensures pre |~ s == 1;
+        ensures pre.. |~ s == 1;
+        ensures pre..post |~ s == 1;
+        ensures ..post |~ s == 1;
+        ensures exists S in *: S |~ s == 1;
+        ensures forall x: u64 {f(x)} [weight = 2]: x >= 0;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        target: (name_access_chain
+          (identifier))
+        body: (spec_body
+          (spec_condition
+            (behavior_expression
+              target: (name_expression
+                (name_access_chain
+                  (identifier)))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier))))))
+          (spec_condition
+            (behavior_expression
+              target: (dot_expression
+                object: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                field: (num_literal))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier))))))
+          (spec_condition
+            (behavior_expression
+              target: (name_expression
+                (name_access_chain
+                  (identifier)))
+              arguments: (arg_list
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list
+                    (name_expression
+                      (name_access_chain
+                        (identifier)))))
+                (name_expression
+                  (name_access_chain
+                    (identifier))))))
+          (spec_condition
+            (binary_expression
+              lhs: (behavior_expression
+                target: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier)))))
+              rhs: (behavior_expression
+                target: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                arguments: (arg_list
+                  (name_expression
+                    (name_access_chain
+                      (identifier)))))))
+          (spec_condition
+            (behavior_expression
+              target: (name_expression
+                (name_access_chain
+                  (identifier)))
+              arguments: (arg_list
+                (name_expression
+                  (name_access_chain
+                    (identifier))))))
+          (spec_condition
+            (state_label_expression
+              pre: (identifier)
+              body: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))))
+          (spec_condition
+            (state_label_expression
+              pre: (identifier)
+              body: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))))
+          (spec_condition
+            (state_label_expression
+              pre: (identifier)
+              post: (identifier)
+              body: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))))
+          (spec_condition
+            (state_label_expression
+              post: (identifier)
+              body: (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal))))
+          (spec_condition
+            (quantifier_expression
+              (quantifier_bindings
+                (quantifier_binding
+                  (identifier)
+                  (state_domain)))
+              (state_label_expression
+                pre: (identifier)
+                body: (binary_expression
+                  lhs: (name_expression
+                    (name_access_chain
+                      (identifier)))
+                  rhs: (num_literal)))))
+          (spec_condition
+            (quantifier_expression
+              (quantifier_bindings
+                (quantifier_binding
+                  (identifier)
+                  (primitive_type)))
+              (quantifier_trigger
+                (call_expression
+                  function: (name_access_chain
+                    (identifier))
+                  arguments: (arg_list
+                    (name_expression
+                      (name_access_chain
+                        (identifier))))))
+              (weight_annotation
+                value: (num_literal))
+              (binary_expression
+                lhs: (name_expression
+                  (name_access_chain
+                    (identifier)))
+                rhs: (num_literal)))))))))
+
+================================================================================
+Spec functions with weight, modifies and reads
+================================================================================
+
+module 0x1::m {
+    spec module {
+        fun f1(x: u64): u64 [weight = 2] modifies global<R>(@0x1) reads R { x }
+        fun f2(x: u64): u64 [weight = 1] reads R, Q;
+        native fun f3(x: u64): u64 [weight = 1] modifies global<R>(@0x1);
+    }
+    spec f4(x: u64): u64 [weight = 5] reads R { x }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    name: (module_identity
+      address: (numerical_address)
+      module: (identifier))
+    body: (module_body
+      (spec_block
+        body: (spec_body
+          (usual_spec_function
+            name: (identifier)
+            parameters: (function_parameters
+              (function_parameter
+                name: (identifier)
+                type: (primitive_type)))
+            return_type: (primitive_type)
+            weight: (weight_annotation
+              value: (num_literal))
+            modifies: (spec_fun_modifies
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                type_arguments: (type_arguments
+                  (apply_type
+                    (name_access_chain
+                      (identifier))))
+                arguments: (arg_list
+                  (address_literal
+                    (numerical_address)))))
+            reads: (spec_fun_reads
+              (apply_type
+                (name_access_chain
+                  (identifier))))
+            body: (block
+              (name_expression
+                (name_access_chain
+                  (identifier)))))
+          (uninterpreted_spec_function
+            name: (identifier)
+            parameters: (function_parameters
+              (function_parameter
+                name: (identifier)
+                type: (primitive_type)))
+            return_type: (primitive_type)
+            weight: (weight_annotation
+              value: (num_literal))
+            reads: (spec_fun_reads
+              (apply_type
+                (name_access_chain
+                  (identifier)))
+              (apply_type
+                (name_access_chain
+                  (identifier)))))
+          (native_spec_function
+            name: (identifier)
+            parameters: (function_parameters
+              (function_parameter
+                name: (identifier)
+                type: (primitive_type)))
+            return_type: (primitive_type)
+            weight: (weight_annotation
+              value: (num_literal))
+            modifies: (spec_fun_modifies
+              (call_expression
+                function: (name_access_chain
+                  (identifier))
+                type_arguments: (type_arguments
+                  (apply_type
+                    (name_access_chain
+                      (identifier))))
+                arguments: (arg_list
+                  (address_literal
+                    (numerical_address))))))))
+      (spec_block
+        (spec_function_shorthand
+          name: (identifier)
+          parameters: (function_parameters
+            (function_parameter
+              name: (identifier)
+              type: (primitive_type)))
+          return_type: (primitive_type)
+          weight: (weight_annotation
+            value: (num_literal))
+          reads: (spec_fun_reads
+            (apply_type
+              (name_access_chain
+                (identifier))))
+          body: (block
+            (name_expression
+              (name_access_chain
+                (identifier)))))))))
